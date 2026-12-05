@@ -1,0 +1,223 @@
+{
+ "Text": "Sensor",
+ "Children": [
+  {
+   "Text": "FIXTURE-PC",
+   "Children": [
+    {
+     "Text": "12th Gen Intel Core i7-12700KF",
+     "HardwareId": "/intelcpu/0",
+     "Children": [
+      {
+       "Text": "Powers",
+       "Children": [
+        {
+         "Text": "CPU Package",
+         "SensorId": "/intelcpu/0/power/0",
+         "Type": "Power",
+         "Value": "109.8 W"
+        }
+       ]
+      },
+      {
+       "Text": "Temperatures",
+       "Children": [
+        {
+         "Text": "CPU Package",
+         "SensorId": "/intelcpu/0/temperature/14",
+         "Type": "Temperature",
+         "Value": "79.0 °C"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "Text": "Samsung SSD 990 PRO 2TB",
+     "HardwareId": "/nvme/2",
+     "Children": [
+      {
+       "Text": "Temperatures",
+       "Children": [
+        {
+         "Text": "Composite Temperature",
+         "SensorId": "/nvme/2/temperature/0",
+         "Type": "Temperature",
+         "Value": "51.0 °C"
+        },
+        {
+         "Text": "Warning Temperature",
+         "SensorId": "/nvme/2/temperature/10",
+         "Type": "Temperature",
+         "Value": "81.0 °C"
+        },
+        {
+         "Text": "Critical Temperature",
+         "SensorId": "/nvme/2/temperature/11",
+         "Type": "Temperature",
+         "Value": "84.0 °C"
+        }
+       ]
+      },
+      {
+       "Text": "Load",
+       "Children": [
+        {
+         "Text": "Used Space",
+         "SensorId": "/nvme/2/load/30",
+         "Type": "Load",
+         "Value": "49.6 %"
+        }
+       ]
+      },
+      {
+       "Text": "Levels",
+       "Children": [
+        {
+         "Text": "Life",
+         "SensorId": "/nvme/2/level/20",
+         "Type": "Level",
+         "Value": "97.0 %"
+        },
+        {
+         "Text": "Available Spare",
+         "SensorId": "/nvme/2/level/100",
+         "Type": "Level",
+         "Value": "100.0 %"
+        },
+        {
+         "Text": "Available Spare Threshold",
+         "SensorId": "/nvme/2/level/101",
+         "Type": "Level",
+         "Value": "10.0 %"
+        }
+       ]
+      },
+      {
+       "Text": "Factors",
+       "Children": [
+        {
+         "Text": "Power On Hours",
+         "SensorId": "/nvme/2/factor/24",
+         "Type": "Factor",
+         "Value": "15218.000"
+        }
+       ]
+      },
+      {
+       "Text": "Data",
+       "Children": [
+        {
+         "Text": "Data Written",
+         "SensorId": "/nvme/2/data/22",
+         "Type": "Data",
+         "Value": "39591.0 GB"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "Text": "Samsung SSD 860 EVO 1TB ",
+     "HardwareId": "/ssd/0",
+     "Children": [
+      {
+       "Text": "Temperatures",
+       "Children": [
+        {
+         "Text": "Temperature",
+         "SensorId": "/ssd/0/temperature/0",
+         "Type": "Temperature",
+         "Value": "43.0 °C"
+        }
+       ]
+      },
+      {
+       "Text": "Load",
+       "Children": [
+        {
+         "Text": "Used Space",
+         "SensorId": "/ssd/0/load/30",
+         "Type": "Load",
+         "Value": "66.1 %"
+        }
+       ]
+      },
+      {
+       "Text": "Levels",
+       "Children": [
+        {
+         "Text": "Life",
+         "SensorId": "/ssd/0/level/20",
+         "Type": "Level",
+         "Value": "97.0 %"
+        }
+       ]
+      },
+      {
+       "Text": "Factors",
+       "Children": [
+        {
+         "Text": "Power On Hours",
+         "SensorId": "/ssd/0/factor/24",
+         "Type": "Factor",
+         "Value": "71839.000"
+        }
+       ]
+      },
+      {
+       "Text": "Data",
+       "Children": [
+        {
+         "Text": "Data Written",
+         "SensorId": "/ssd/0/data/22",
+         "Type": "Data",
+         "Value": "23275.0 GB"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "Text": "WDC WD10EZEX-00BN5A0",
+     "HardwareId": "/hdd/1",
+     "Children": [
+      {
+       "Text": "Temperatures",
+       "Children": [
+        {
+         "Text": "Temperature",
+         "SensorId": "/hdd/1/temperature/0",
+         "Type": "Temperature",
+         "Value": "31.0 °C"
+        }
+       ]
+      },
+      {
+       "Text": "Load",
+       "Children": [
+        {
+         "Text": "Used Space",
+         "SensorId": "/hdd/1/load/30",
+         "Type": "Load",
+         "Value": "62.3 %"
+        }
+       ]
+      },
+      {
+       "Text": "Factors",
+       "Children": [
+        {
+         "Text": "Power On Hours",
+         "SensorId": "/hdd/1/factor/24",
+         "Type": "Factor",
+         "Value": "85319.000"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

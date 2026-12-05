@@ -1,0 +1,152 @@
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const fs = require("node:fs")
+const path = require("node:path")
+
+const logic = require(path.join(__dirname, "..", "drives-logic.js"))
+const fixture = name => JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", name), "utf8"))
+const windows = logic.parseWindows(fixture("windows-drives.json"))
+const lhm = logic.parseLhm(fixture("lhm-data.json"))
+
+function disk(overrides) {
+    return {
+        number: 0, model: "Test", mediaType: "SSD", busType: "SATA", health: "Healthy", size: 1e12, kind: "ssd",
+        detailed: true, sensors: {}, volumes: [], system: false, ...overrides,
+    }
+}
+
+test("LibreHardwareMonitor: the three drives and their readings, not the CPU", () => {
+    assert.deepEqual(lhm.map(drive => `${drive.kind}/${drive.index}`), ["nvme/2", "ssd/0", "hdd/1"])
+    const [nvme, ssd, hdd] = lhm
+    assert.equal(nvme.model, "Samsung SSD 990 PRO 2TB")
+    assert.equal(nvme.temperature, 51)
+    assert.equal(nvme.warningTemperature, 81)
+    assert.equal(nvme.criticalTemperature, 84)
+    assert.equal(nvme.life, 97)
+    assert.equal(nvme.availableSpare, 100)
+    assert.equal(nvme.spareThreshold, 10)
+    assert.equal(nvme.powerOnHours, 15218)
+    assert.equal(nvme.dataWrittenGB, 39591)
+    assert.equal(ssd.model, "Samsung SSD 860 EVO 1TB")
+    assert.equal(ssd.temperature, 43)
+    assert.equal(hdd.life, undefined)
+    assert.equal(hdd.powerOnHours, 85319)
+})
+
+test("parseLhm and parseWindows take bad input quietly", () => {
+    assert.deepEqual(logic.parseLhm(null), [])
+    assert.deepEqual(logic.parseLhm({}), [])
+    assert.deepEqual(logic.parseWindows(null), { disks: [], volumes: [] })
+})
+
+test("join: each disk gets its readings and volumes, system disk first", () => {
+    const disks = logic.join(windows, lhm)
+    assert.deepEqual(disks.map(d => d.number), [2, 0, 1])
+    assert.equal(disks[0].system, true)
+    assert.equal(disks[0].kind, "nvme")
+    assert.equal(disks[0].sensors.temperature, 51)
+    assert.deepEqual(disks[0].volumes.map(v => v.letter), ["C"])
+    assert.equal(disks[1].kind, "ssd")
+    assert.deepEqual(disks[1].volumes.map(v => v.letter), ["G"])
+    assert.equal(disks[2].kind, "hdd")
+    assert.equal(disks[2].sensors.powerOnHours, 85319)
+    assert.ok(disks.every(d => d.detailed))
+})
+
+test("join: without LibreHardwareMonitor, Windows data only", () => {
+    const disks = logic.join(windows, [])
+    assert.deepEqual(disks.map(d => d.kind), ["nvme", "ssd", "hdd"])
+    assert.ok(disks.every(d => !d.detailed && Object.keys(d.sensors).length === 0))
+})
+
+test("join: a model match wins when the numbers disagree", () => {
+    const moved = lhm.map(drive => ({ ...drive, index: drive.index + 10 }))
+    const disks = logic.join(windows, moved)
+    assert.equal(disks[0].sensors.temperature, 51)
+    assert.equal(disks[2].sensors.powerOnHours, 85319)
+})
+
+test("evaluate: this PC's drives are healthy", () => {
+    const report = logic.evaluate(logic.join(windows, lhm))
+    assert.equal(report.state, "ok")
+    assert.deepEqual(report.disks[0].volumes[0].usedPercent, 49)
+    assert.equal(logic.firstReason(report), "")
+})
+
+test("temperatures: the NVMe drive's own limits, otherwise the defaults by type", () => {
+    const nvme = disk({ kind: "nvme", sensors: { temperature: 81, warningTemperature: 81, criticalTemperature: 84 } })
+    const [checked] = logic.evaluate([nvme]).disks
+    assert.equal(checked.status.state, "warning")
+    assert.equal(checked.status.reasons[0].text, "Temperature 81 °C, at or above 81 °C")
+
+    assert.equal(logic.evaluate([disk({ kind: "nvme", sensors: { temperature: 80 } })]).state, "critical")
+    assert.equal(logic.evaluate([disk({ kind: "ssd", sensors: { temperature: 60 } })]).state, "warning")
+    assert.equal(logic.evaluate([disk({ kind: "ssd", sensors: { temperature: 59 } })]).state, "ok")
+    assert.equal(logic.evaluate([disk({ kind: "hdd", sensors: { temperature: 55 } })]).state, "critical")
+    assert.equal(logic.evaluate([disk({ kind: "hdd", sensors: { temperature: 50 } })]).state, "warning")
+})
+
+test("life, spare and Windows' health", () => {
+    assert.equal(logic.evaluate([disk({ sensors: { life: 19 } })]).state, "warning")
+    assert.equal(logic.evaluate([disk({ sensors: { life: 9 } })]).state, "critical")
+    assert.equal(logic.evaluate([disk({ sensors: { life: 20 } })]).state, "ok")
+    assert.equal(logic.evaluate([disk({ sensors: { availableSpare: 15, spareThreshold: 10 } })]).state, "warning")
+    assert.equal(logic.evaluate([disk({ sensors: { availableSpare: 10, spareThreshold: 10 } })]).state, "critical")
+    assert.equal(logic.evaluate([disk({ health: "Warning" })]).state, "warning")
+    assert.equal(logic.evaluate([disk({ health: "Unhealthy" })]).state, "critical")
+})
+
+test("hours and data written never warn", () => {
+    assert.equal(logic.evaluate([disk({ sensors: { powerOnHours: 200000, dataWrittenGB: 900000 } })]).state, "ok")
+})
+
+test("volumes: 90% full warns, 95% is critical, and custom thresholds apply", () => {
+    const volume = used => ({ letter: "D", label: "", size: 100, free: 100 - used, disk: 0 })
+    assert.equal(logic.evaluate([disk({ volumes: [volume(89)] })]).state, "ok")
+    assert.equal(logic.evaluate([disk({ volumes: [volume(90)] })]).state, "warning")
+    const full = logic.evaluate([disk({ volumes: [volume(96)] })])
+    assert.equal(full.state, "critical")
+    assert.equal(logic.firstReason(full), "D: is 96% full")
+    assert.equal(logic.evaluate([disk({ volumes: [volume(80)] })], { usedWarn: 75 }).state, "warning")
+})
+
+test("the worst reason comes first", () => {
+    const report = logic.evaluate([disk({ sensors: { life: 15 } }), disk({ number: 1, health: "Unhealthy" })])
+    assert.equal(logic.firstReason(report), "Windows reports the drive as unhealthy")
+})
+
+test("formatting", () => {
+    assert.equal(logic.formatBytes(1010112471040), "941 GB")
+    assert.equal(logic.formatBytes(1999203463168), "1.8 TB")
+    assert.equal(logic.formatBytes(1000202039296), "932 GB")
+    assert.equal(logic.formatBytes(512), "512 B")
+    assert.equal(logic.formatHours(15218), "1 year 269 days")
+    assert.equal(logic.formatHours(85319), "9 years 269 days")
+    assert.equal(logic.formatHours(8760), "1 year")
+    assert.equal(logic.formatHours(30), "1 day")
+    assert.equal(logic.formatHours(5), "5 hours")
+    assert.equal(logic.formatWritten(39591), "39.6 TB")
+    assert.equal(logic.formatWritten(512), "512 GB")
+    assert.equal(logic.stateLabel("warning"), "Warning")
+})
+
+test("names, labels and readings", () => {
+    const disks = logic.evaluate(logic.join(windows, lhm)).disks
+    assert.equal(logic.describeKind(disks[0]), "NVMe SSD")
+    assert.equal(logic.describeKind(disks[1]), "SATA SSD")
+    assert.equal(logic.describeKind(disks[2]), "SATA HDD")
+    const c = logic.findVolume(disks, "c")
+    assert.equal(logic.volumeName(c), "C:")
+    assert.equal(logic.volumeName(logic.findVolume(disks, "G")), "G: Games")
+    assert.equal(logic.volumeText(c), "941 GB free of 1.8 TB")
+    assert.equal(logic.barLabel(c), "C: 49%")
+    assert.equal(logic.findVolume(disks, "Q"), null)
+    assert.deepEqual(logic.readings(disks[0]), [
+        { label: "Temperature", value: "51 °C" },
+        { label: "Life", value: "97%" },
+        { label: "Spare", value: "100%" },
+        { label: "On for", value: "1 year 269 days" },
+        { label: "Written", value: "39.6 TB" },
+    ])
+    assert.deepEqual(logic.readings(disks[2]).map(r => r.label), ["Temperature", "On for"])
+})

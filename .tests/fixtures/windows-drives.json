@@ -1,0 +1,51 @@
+{
+  "disks": [
+    {
+      "number": 1,
+      "model": "WDC WD10EZEX-00BN5A0",
+      "mediaType": "HDD",
+      "busType": "SATA",
+      "health": "Healthy",
+      "size": 1000204886016
+    },
+    {
+      "number": 2,
+      "model": "Samsung SSD 990 PRO 2TB",
+      "mediaType": "SSD",
+      "busType": "NVMe",
+      "health": "Healthy",
+      "size": 2000398934016
+    },
+    {
+      "number": 0,
+      "model": "Samsung SSD 860 EVO 1TB",
+      "mediaType": "SSD",
+      "busType": "SATA",
+      "health": "Healthy",
+      "size": 1000204886016
+    }
+  ],
+  "volumes": [
+    {
+      "letter": "C",
+      "label": "",
+      "size": 1999203463168,
+      "free": 1010112471040,
+      "disk": 2
+    },
+    {
+      "letter": "G",
+      "label": "Games",
+      "size": 1000202039296,
+      "free": 338779516928,
+      "disk": 0
+    },
+    {
+      "letter": "S",
+      "label": "store",
+      "size": 1000202039296,
+      "free": 377188704256,
+      "disk": 1
+    }
+  ]
+}

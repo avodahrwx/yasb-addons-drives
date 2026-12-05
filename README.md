@@ -75,6 +75,14 @@ Set `lhmUrl: ""` to stop the widget from asking LibreHardwareMonitor.
 
 `drives.ps1` reads the physical disks, their health status and the lettered volumes from Windows. The widget runs it with Windows PowerShell, with `-ExecutionPolicy Bypass` for that one run. It needs no admin rights. The only network request is to LibreHardwareMonitor's web server on your own PC.
 
+## More for YASB
+
+- [YASB](https://github.com/amnweb/yasb): the status bar for Windows that these addons run on.
+- [yasb-addons](https://github.com/amnweb/yasb-addons): the official collection of YASB addons.
+- [Catelier](https://github.com/avodahrwx/catelier): a Catppuccin bar for YASB 3, with its Purrlescence theme, Taboret layout and widgets for komorebi and GlazeWM. It comes with Prefs, Displays and Drives.
+- [Prefs](https://github.com/avodahrwx/yasb-addons-prefs): one settings panel for your theme, layout and widgets, kept in a file that updates never touch.
+- [Displays](https://github.com/avodahrwx/yasb-addons-displays): switch between Extended, Mirrored and one monitor alone, and set each monitor's brightness and contrast.
+
 ## License
 
 MIT

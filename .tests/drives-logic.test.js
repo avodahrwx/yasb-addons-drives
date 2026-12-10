@@ -150,3 +150,27 @@ test("names, labels and readings", () => {
     ])
     assert.deepEqual(logic.readings(disks[2]).map(r => r.label), ["Temperature", "On for"])
 })
+
+function hex(value) {
+    return { r: parseInt(value.slice(1, 3), 16) / 255, g: parseInt(value.slice(3, 5), 16) / 255,
+        b: parseInt(value.slice(5, 7), 16) / 255 }
+}
+
+test("contrast matches WCAG's ratios", () => {
+    assert.equal(Math.round(logic.contrast(hex("#000000"), hex("#ffffff")) * 100) / 100, 21)
+    assert.equal(logic.contrast(hex("#777777"), hex("#777777")), 1)
+    // Catppuccin Latte's peach on its mantle, which is too light for text
+    assert.equal(Math.round(logic.contrast(hex("#fe640b"), hex("#e6e9ef")) * 100) / 100, 2.45)
+})
+
+test("readable keeps a state color that stands out, and falls back for one that doesn't", () => {
+    const text = hex("#4c4f69")
+    const mantle = hex("#e6e9ef")
+    assert.equal(logic.readable(hex("#fe640b"), mantle, 4.5, text), text)
+    assert.equal(logic.readable(hex("#fe640b"), mantle, 3, text), text)
+    const red = hex("#d20f39")
+    assert.equal(logic.readable(red, mantle, 3, text), red)
+    assert.equal(logic.readable(red, mantle, 4.5, text), text)
+    const darkRed = hex("#ff6464")
+    assert.equal(logic.readable(darkRed, hex("#202020"), 4.5, hex("#ffffff")), darkRed)
+})

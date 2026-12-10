@@ -325,8 +325,31 @@ function readings(disk) {
     return list
 }
 
+// WCAG's relative luminance of a color with r, g and b from 0 to 1, as QML colors have them
+function luminance(color) {
+    function channel(value) {
+        return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b)
+}
+
+// WCAG's contrast ratio between two colors, from 1 to 21
+function contrast(first, second) {
+    var a = luminance(first)
+    var b = luminance(second)
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+}
+
+// The theme's state color when it stands out enough from what's behind it, otherwise the fallback, a text color.
+// minimum is WCAG's 4.5 for words and 3 for icons. A theme's warning color can be too light for text, like
+// Catppuccin Latte's peach; then the word takes the text color, and the icon or tint around it still says warning
+function readable(color, background, minimum, fallback) {
+    return contrast(color, background) >= minimum ? color : fallback
+}
+
 if (typeof module !== "undefined")
     module.exports = {
         DEFAULT_THRESHOLDS, parseLhm, parseWindows, join, evaluate, firstReason, findVolume, barLabel, formatBytes,
-        formatHours, formatWritten, describeKind, volumeName, volumeText, stateLabel, readings,
+        formatHours, formatWritten, describeKind, volumeName, volumeText, stateLabel, readings, luminance, contrast,
+        readable,
     }

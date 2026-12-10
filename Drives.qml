@@ -52,7 +52,9 @@ Item {
         // How full a volume is, in percent
         property real usedWarn: 90
         property real usedCrit: 95
-        property color textColor: theme.colors.textTertiary
+        property color textColor: theme.colors.textSecondary
+        // The label in a warning or critical state when the theme's state color is too light for text on the bar
+        property color alertTextColor: theme.colors.text
         property color warningColor: theme.colors.warning
         property color criticalColor: theme.colors.critical
         property color usageColor: theme.colors.accent
@@ -134,6 +136,12 @@ Item {
     readonly property var barVolume: Logic.findVolume(report.disks, settings.barVolume)
     readonly property color stateColor: report.state === "critical" ? settings.criticalColor
         : report.state === "warning" ? settings.warningColor : settings.textColor
+    // The bar's background, as if opaque: what the label and icon are read against
+    readonly property color barBehind: Qt.alpha(settings.theme.bar.background, 1)
+    // The state color where it stands out enough, WCAG's 4.5:1 for words and 3:1 for icons, otherwise text colors
+    readonly property color labelColor: report.state !== "warning" && report.state !== "critical" ? settings.textColor
+        : Logic.readable(stateColor, barBehind, 4.5, settings.alertTextColor)
+    readonly property color iconColor: Logic.readable(stateColor, barBehind, 3, settings.alertTextColor)
     readonly property string summary: report.state === "ok" ? qsTr("Drives healthy") : Logic.firstReason(report)
     readonly property string scriptPath: localPath(Qt.resolvedUrl("drives.ps1"))
     // Windows PowerShell by its full path, so a program named powershell.exe elsewhere on PATH is never run
@@ -322,7 +330,7 @@ Item {
             text: root.report.state === "critical" ? root.settings.icons.critical
                 : root.report.state === "warning" ? root.settings.icons.warning : root.settings.icons.drive
             textFormat: Text.PlainText
-            color: root.stateColor
+            color: root.iconColor
             font.family: root.settings.iconFont.family
             font.weight: root.settings.iconFont.weight
             font.variableAxes: root.settings.iconFont.variableAxes
@@ -334,7 +342,7 @@ Item {
             visible: text !== ""
             text: Logic.barLabel(root.barVolume)
             textFormat: Text.PlainText
-            color: root.stateColor
+            color: root.labelColor
             font: root.settings.font
         }
     }

@@ -22,6 +22,9 @@ Rectangle {
     readonly property string diskState: disk.status.state
     readonly property color stateColor: diskState === "critical" ? settings.criticalColor
         : diskState === "warning" ? settings.warningColor : settings.popupSecondaryTextColor
+    // What the card's text and the chip's are read against, with the popup taken as opaque
+    readonly property color cardBehind: Qt.tint(Qt.alpha(settings.popupColor, 1), settings.cardColor)
+    readonly property color chipBehind: Qt.tint(cardBehind, Qt.alpha(stateColor, 0.15))
     readonly property var readings: Logic.readings(disk)
     readonly property int inner: settings.popupPadding
 
@@ -88,7 +91,7 @@ Rectangle {
                         text: card.diskState === "critical" ? card.settings.icons.critical
                             : card.diskState === "warning" ? card.settings.icons.warning : card.settings.icons.healthy
                         textFormat: Text.PlainText
-                        color: card.stateColor
+                        color: Logic.readable(card.stateColor, card.chipBehind, 3, card.settings.popupTextColor)
                         font.family: card.settings.popupIconFont.family
                         font.pixelSize: 12
                     }
@@ -97,7 +100,8 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Logic.stateLabel(card.diskState)
                         textFormat: Text.PlainText
-                        color: card.stateColor
+                        // The word in the state color where it's readable, otherwise in the text color on the tint
+                        color: Logic.readable(card.stateColor, card.chipBehind, 4.5, card.settings.popupTextColor)
                         font: card.settings.popupSmallFont
                     }
                 }
@@ -114,7 +118,8 @@ Rectangle {
                 text: modelData.text
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
-                color: card.levelColor(modelData.level)
+                color: Logic.readable(card.levelColor(modelData.level), card.cardBehind, 4.5,
+                                      card.settings.popupTextColor)
                 font: card.settings.popupSmallFont
             }
         }

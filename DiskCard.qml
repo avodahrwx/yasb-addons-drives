@@ -11,7 +11,10 @@ Rectangle {
     id: card
 
     required property var disk
-    required property Drives.Settings settings
+    // The widget's Settings. Not typed as Drives.Settings: after YASB loads Drives.qml again under a revision URL,
+    // such as after an update while it runs, that type no longer matches the one this file sees, and the card would
+    // get no settings at all
+    required property var settings
     required property Theme theme
 
     signal openVolume(string letter)

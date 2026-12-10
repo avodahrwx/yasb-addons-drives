@@ -3,6 +3,6 @@
   "type": "widget",
   "title": "Drives: space and health",
   "description": "How full your drives are and how healthy each disk is, with temperature and wear from LibreHardwareMonitor when it runs. It needs no admin rights or sensor IDs",
-  "version": 1,
-  "released": "2026-12-03"
+  "version": 2,
+  "released": "2026-12-10"
 }

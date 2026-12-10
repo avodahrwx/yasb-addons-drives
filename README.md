@@ -2,7 +2,7 @@
 
 A YASB 3 widget for your drives. The bar shows how full C: is, or the drive you choose. Its popup lists every physical disk with its health, and every volume on it with a usage bar. With LibreHardwareMonitor running, each disk also shows its temperature, life left, spare area, hours on and data written. The icon turns to a warning when a disk is too hot, wearing out or reported unhealthy by Windows, or when a volume is nearly full.
 
-![The Drives popup with three disks marked Healthy: an NVMe SSD with its C: volume, a SATA SSD split into Games and Media volumes, and a hard drive with one volume, each showing its temperature, life left or hours on, and a usage bar for every volume](.github/media/drives.png)
+![The Drives popup open below its spot on the bar, with readings from LibreHardwareMonitor: three disks marked Healthy, an NVMe SSD, a SATA SSD and a hard drive, each with its temperature, life left or time powered on, and a usage bar for its volume](.github/media/drives.png)
 
 ## Requirements
 

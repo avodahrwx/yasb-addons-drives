@@ -8,6 +8,8 @@
 - Text is easier to read in light themes. The bar label uses a stronger text color, and warnings keep the theme's
   warning or error color only where it's dark enough to read; otherwise the words use the normal text color and the
   icon and tint still show the warning.
+- With Drives on more than one bar, every bar shares one reading of your drives, instead of each bar running its
+  own.
 - The README has a picture of the popup.
 
 ## Version 1, 2026-12-03

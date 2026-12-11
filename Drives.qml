@@ -117,14 +117,6 @@ Item {
 
     readonly property string edge: bar.edge
     readonly property bool shown: true
-    property var lhmDrives: []
-    property bool lhmReached: false
-    // The disks and volumes Windows gave, set only when a run's output differs from the last one
-    property var windowsData: null
-    property string windowsText: ""
-    property string lhmText: "[]"
-    property int lhmFailures: 0
-    property var lhmRequest: null
     readonly property var thresholds: ({
         nvmeWarnTemp: settings.nvmeWarnTemp, nvmeCritTemp: settings.nvmeCritTemp,
         ssdWarnTemp: settings.ssdWarnTemp, ssdCritTemp: settings.ssdCritTemp,
@@ -132,7 +124,8 @@ Item {
         lifeWarn: settings.lifeWarn, lifeCrit: settings.lifeCrit, spareMargin: settings.spareMargin,
         usedWarn: settings.usedWarn, usedCrit: settings.usedCrit,
     })
-    readonly property var report: Logic.evaluate(Logic.join(Logic.parseWindows(windowsData), lhmDrives), thresholds)
+    readonly property var report: Logic.evaluate(
+        Logic.join(Logic.parseWindows(DrivesState.windowsData), DrivesState.lhmDrives), thresholds)
     readonly property var barVolume: Logic.findVolume(report.disks, settings.barVolume)
     readonly property color stateColor: report.state === "critical" ? settings.criticalColor
         : report.state === "warning" ? settings.warningColor : settings.textColor
@@ -143,93 +136,27 @@ Item {
         : Logic.readable(stateColor, barBehind, 4.5, settings.alertTextColor)
     readonly property color iconColor: Logic.readable(stateColor, barBehind, 3, settings.alertTextColor)
     readonly property string summary: report.state === "ok" ? qsTr("Drives healthy") : Logic.firstReason(report)
-    readonly property string scriptPath: localPath(Qt.resolvedUrl("drives.ps1"))
-    // Windows PowerShell by its full path, so a program named powershell.exe elsewhere on PATH is never run
-    readonly property string powershell: (Environment.value("SystemRoot") || "C:\\Windows")
-        + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
-
-    function localPath(url: var): string {
-        return decodeURIComponent(String(url).replace(/^file:\/\/\//, "")).replace(/\//g, "\\")
-    }
-
-    // A reading that matches the last one changes nothing, so the cards stay as they are between polls
-    function setLhm(drives: var, reached: bool) {
-        const text = JSON.stringify(drives)
-        if (text !== lhmText) {
-            lhmText = text
-            lhmDrives = drives
-        }
-        lhmReached = reached
-    }
-
-    // One bad poll keeps the last readings; the second bad poll in a row clears them
-    function lhmFailed() {
-        lhmFailures += 1
-        if (lhmFailures >= 2)
-            setLhm([], false)
-    }
-
-    // Asks LibreHardwareMonitor for its readings, one request at a time. When it doesn't answer, the widget
-    // shows Windows' data alone
-    function fetchLhm() {
-        if (settings.lhmUrl === "") {
-            lhmFailures = 0
-            setLhm([], false)
-            return
-        }
-        if (lhmRequest !== null)
-            return
-        const request = new XMLHttpRequest()
-        lhmRequest = request
-        lhmTimeout.restart()
-        request.onreadystatechange = () => {
-            if (request.readyState !== XMLHttpRequest.DONE || !root || root.lhmRequest !== request)
-                return
-            root.lhmRequest = null
-            lhmTimeout.stop()
-            let drives = null
-            try {
-                if (request.status === 200)
-                    drives = Logic.parseLhm(JSON.parse(request.responseText))
-            } catch (error) {
-                drives = null
-            }
-            if (drives === null) {
-                root.lhmFailed()
-            } else {
-                root.lhmFailures = 0
-                root.setLhm(drives, true)
-            }
-        }
-        request.open("GET", settings.lhmUrl)
-        request.send()
-    }
-
-    // Qt's XMLHttpRequest has no timeout, so a request that hangs is aborted here
-    function abortLhm() {
-        const request = lhmRequest
-        lhmRequest = null
-        if (request !== null)
-            request.abort()
-        lhmFailed()
-    }
-
-    // Parses a finished run's text once, and only when it differs from the last run's
-    function takeWindows(text: string) {
-        if (text === windowsText)
-            return
-        try {
-            windowsData = JSON.parse(text)
-            windowsText = text
-        } catch (error) {
-            console.warn("Drives: unreadable output from drives.ps1")
-        }
-    }
 
     function refresh() {
-        windowsReader.run()
-        fetchLhm()
+        DrivesState.refresh()
     }
+
+    // Whether this widget is counted in DrivesState.visibleWidgets, and its popup in DrivesState.openPopups
+    property bool countedVisible: false
+    property bool countedOpen: false
+    function syncCounts(gone: bool) {
+        const shownNow = !gone && root.visible
+        if (shownNow !== countedVisible) {
+            countedVisible = shownNow
+            DrivesState.visibleWidgets += shownNow ? 1 : -1
+        }
+        const openNow = !gone && popup.visible
+        if (openNow !== countedOpen) {
+            countedOpen = openNow
+            DrivesState.openPopups += openNow ? 1 : -1
+        }
+    }
+    onVisibleChanged: syncCounts(false)
 
     function openVolume(letter: string) {
         explorer.command = ["explorer.exe", letter + ":\\"]
@@ -270,33 +197,17 @@ Item {
     Keys.onReturnPressed: togglePopup()
     Keys.onSpacePressed: togglePopup()
 
-    // The popup is a separate window, so hide it when the widget is destroyed
-    Component.onDestruction: popup.hide()
-
-    Timer {
-        id: lhmTimeout
-
-        interval: 4000
-        onTriggered: root.abortLhm()
+    // The settings DrivesState polls with, and this widget counted while it shows
+    Component.onCompleted: {
+        DrivesState.lhmUrl = settings.lhmUrl
+        DrivesState.updateInterval = settings.updateInterval
+        DrivesState.popupInterval = settings.popupInterval
+        syncCounts(false)
     }
-
-    Process {
-        id: windowsReader
-
-        command: [root.powershell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", root.scriptPath]
-        format: "json"
-        timeout: 30000
-        interval: popup.visible ? root.settings.popupInterval : root.settings.updateInterval
-        active: root.visible
-        onFinished: root.takeWindows(String(windowsReader.output))
-    }
-
-    Timer {
-        interval: popup.visible ? root.settings.popupInterval : root.settings.updateInterval
-        running: root.visible
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: root.fetchLhm()
+    // The popup is a separate window, so hide it when the widget is destroyed, and stop counting it
+    Component.onDestruction: {
+        popup.hide()
+        syncCounts(true)
     }
 
     Process {
@@ -316,6 +227,7 @@ Item {
 
     Connections {
         target: popup
+        function onVisibleChanged() { root.syncCounts(false) }
         function onHeightChanged() { if (popup.visible) root.placePopup() }
     }
 
@@ -418,7 +330,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
-                        text: root.lhmReached ? qsTr("With readings from LibreHardwareMonitor")
+                        text: DrivesState.lhmReached ? qsTr("With readings from LibreHardwareMonitor")
                             : qsTr("Temperatures and wear need LibreHardwareMonitor's web server")
                         textFormat: Text.PlainText
                         color: root.settings.popupSecondaryTextColor
@@ -429,7 +341,7 @@ Item {
                 // The header's bottom line, which the loading bar runs along
                 LoadingLine {
                     Layout.fillWidth: true
-                    running: windowsReader.running
+                    running: DrivesState.windowsReader.running
                     trackColor: root.settings.popupDividerColor
                 }
 
@@ -471,7 +383,8 @@ Item {
                             Layout.fillWidth: true
                             visible: root.report.disks.length === 0
                             wrapMode: Text.Wrap
-                            text: windowsReader.running ? qsTr("Reading...") : windowsReader.error || qsTr("No drives found")
+                            text: DrivesState.windowsReader.running ? qsTr("Reading...")
+                                : DrivesState.windowsReader.error || qsTr("No drives found")
                             textFormat: Text.PlainText
                             color: root.settings.popupSecondaryTextColor
                             font: root.settings.popupFont

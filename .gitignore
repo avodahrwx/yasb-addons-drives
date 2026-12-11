@@ -1,0 +1,4 @@
+# yasb-uxlint: the cases and fixtures make-cases.py writes again before each run, and the pictures and reports
+.uxlint-tests/cases/
+.uxlint-tests/fixtures/
+.uxlint-tests/out/

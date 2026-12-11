@@ -117,16 +117,81 @@ Item {
 
     readonly property string edge: bar.edge
     readonly property bool shown: true
-    readonly property var thresholds: ({
+
+    // Prefs: this widget's section of the settings file, read through PrefsReader so it applies on a bar without
+    // Prefs too, and the entries it offers. Prefs calls prefsReload() after each Apply
+    readonly property string prefsId: "avodahrwx.drives"
+    readonly property PrefsReader stored: PrefsReader {
+        addon: root.prefsId
+    }
+    readonly property var prefsValues: stored.values
+
+    function prefsReload() {
+        stored.reload()
+    }
+    readonly property string prefsTitle: qsTr("Drives")
+
+    // The widget's own settings in Prefs' terms; the defaults Prefs shows; and what applies: a valid Prefs value,
+    // otherwise the widget's own
+    readonly property var ownSettings: Logic.ownSettings({
+        barVolume: settings.barVolume, updateInterval: settings.updateInterval,
+        popupInterval: settings.popupInterval, lhmUrl: settings.lhmUrl,
         nvmeWarnTemp: settings.nvmeWarnTemp, nvmeCritTemp: settings.nvmeCritTemp,
         ssdWarnTemp: settings.ssdWarnTemp, ssdCritTemp: settings.ssdCritTemp,
         hddWarnTemp: settings.hddWarnTemp, hddCritTemp: settings.hddCritTemp,
         lifeWarn: settings.lifeWarn, lifeCrit: settings.lifeCrit, spareMargin: settings.spareMargin,
         usedWarn: settings.usedWarn, usedCrit: settings.usedCrit,
     })
+    readonly property var defaults: Logic.resolveSettings({}, ownSettings)
+    readonly property var resolved: Logic.resolveSettings(prefsValues, ownSettings)
+    readonly property string lhmUrl: Logic.lhmAddress(prefsValues, settings.lhmUrl, resolved)
+
+    readonly property var prefsItems: [
+        { label: qsTr("Drive on the bar"), key: "barVolume", type: "choice", default: defaults.barVolume,
+          choices: Logic.volumeChoices(report.disks, resolved.barVolume, qsTr("not found")) },
+        { label: qsTr("Nearly full at"), key: "usedWarn", type: "number", min: 50, max: 100, step: 1, unit: "%",
+          default: defaults.usedWarn },
+        { label: qsTr("Full at"), key: "usedCrit", type: "number", min: 50, max: 100, step: 1, unit: "%",
+          default: defaults.usedCrit },
+        { label: qsTr("Read LibreHardwareMonitor"), key: "lhm", type: "toggle", default: defaults.lhm,
+          hint: qsTr("For temperature and wear. Turn on its Remote Web Server") },
+        { label: qsTr("Its port"), key: "lhmPort", type: "number", min: 1, max: 65535, step: 1,
+          default: defaults.lhmPort },
+        { label: qsTr("NVMe too warm at"), key: "nvmeWarnTemp", type: "number", min: 30, max: 100, step: 1,
+          unit: "°C", default: defaults.nvmeWarnTemp,
+          hint: qsTr("For drives that don't report their own limits") },
+        { label: qsTr("NVMe too hot at"), key: "nvmeCritTemp", type: "number", min: 30, max: 100, step: 1,
+          unit: "°C", default: defaults.nvmeCritTemp },
+        { label: qsTr("SSD too warm at"), key: "ssdWarnTemp", type: "number", min: 30, max: 100, step: 1,
+          unit: "°C", default: defaults.ssdWarnTemp },
+        { label: qsTr("SSD too hot at"), key: "ssdCritTemp", type: "number", min: 30, max: 100, step: 1,
+          unit: "°C", default: defaults.ssdCritTemp },
+        { label: qsTr("Hard drive too warm at"), key: "hddWarnTemp", type: "number", min: 30, max: 100, step: 1,
+          unit: "°C", default: defaults.hddWarnTemp },
+        { label: qsTr("Hard drive too hot at"), key: "hddCritTemp", type: "number", min: 30, max: 100, step: 1,
+          unit: "°C", default: defaults.hddCritTemp },
+        { label: qsTr("Wearing out below"), key: "lifeWarn", type: "number", min: 0, max: 100, step: 1, unit: "%",
+          default: defaults.lifeWarn, hint: qsTr("Life left, from LibreHardwareMonitor") },
+        { label: qsTr("Worn out below"), key: "lifeCrit", type: "number", min: 0, max: 100, step: 1, unit: "%",
+          default: defaults.lifeCrit },
+        { label: qsTr("Spare area margin"), key: "spareMargin", type: "number", min: 0, max: 100, step: 1, unit: "%",
+          default: defaults.spareMargin, hint: qsTr("Warns this close to the drive's own spare area limit") },
+        { label: qsTr("Check every"), key: "updateSeconds", type: "number", min: 10, max: 3600, step: 10,
+          unit: qsTr("s"), default: defaults.updateSeconds },
+        { label: qsTr("While the popup is open, every"), key: "popupSeconds", type: "number", min: 1, max: 60, step: 1,
+          unit: qsTr("s"), default: defaults.popupSeconds },
+    ]
+
+    readonly property var thresholds: ({
+        nvmeWarnTemp: resolved.nvmeWarnTemp, nvmeCritTemp: resolved.nvmeCritTemp,
+        ssdWarnTemp: resolved.ssdWarnTemp, ssdCritTemp: resolved.ssdCritTemp,
+        hddWarnTemp: resolved.hddWarnTemp, hddCritTemp: resolved.hddCritTemp,
+        lifeWarn: resolved.lifeWarn, lifeCrit: resolved.lifeCrit, spareMargin: resolved.spareMargin,
+        usedWarn: resolved.usedWarn, usedCrit: resolved.usedCrit,
+    })
     readonly property var report: Logic.evaluate(
         Logic.join(Logic.parseWindows(DrivesState.windowsData), DrivesState.lhmDrives), thresholds)
-    readonly property var barVolume: Logic.findVolume(report.disks, settings.barVolume)
+    readonly property var barVolume: Logic.findVolume(report.disks, resolved.barVolume)
     readonly property color stateColor: report.state === "critical" ? settings.criticalColor
         : report.state === "warning" ? settings.warningColor : settings.textColor
     // The bar's background, as if opaque: what the label and icon are read against
@@ -197,11 +262,16 @@ Item {
     Keys.onReturnPressed: togglePopup()
     Keys.onSpacePressed: togglePopup()
 
-    // The settings DrivesState polls with, and this widget counted while it shows
+    // The settings DrivesState polls with, again after each Apply in Prefs, and this widget counted while it shows
+    function pollWith() {
+        DrivesState.lhmUrl = lhmUrl
+        DrivesState.updateInterval = resolved.updateSeconds * 1000
+        DrivesState.popupInterval = resolved.popupSeconds * 1000
+    }
+    onLhmUrlChanged: pollWith()
+    onResolvedChanged: pollWith()
     Component.onCompleted: {
-        DrivesState.lhmUrl = settings.lhmUrl
-        DrivesState.updateInterval = settings.updateInterval
-        DrivesState.popupInterval = settings.popupInterval
+        pollWith()
         syncCounts(false)
     }
     // The popup is a separate window, so hide it when the widget is destroyed, and stop counting it
@@ -265,7 +335,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton)
-                root.openVolume(root.barVolume?.letter ?? root.settings.barVolume.replace(/:+$/, ""))
+                root.openVolume(root.barVolume?.letter ?? root.resolved.barVolume)
             else
                 root.togglePopup()
         }

@@ -174,3 +174,39 @@ test("readable keeps a state color that stands out, and falls back for one that 
     const darkRed = hex("#ff6464")
     assert.equal(logic.readable(darkRed, hex("#202020"), 4.5, hex("#ffffff")), darkRed)
 })
+
+test("resolveSettings takes valid Prefs values, else the widget's own, else the defaults", () => {
+    const own = logic.ownSettings({ ...logic.SETTING_DEFAULTS, barVolume: "d", updateInterval: 120000,
+        popupInterval: 5000, lhmUrl: "http://localhost:9000/data.json", usedWarn: 85 })
+    assert.equal(own.updateSeconds, 120)
+    assert.equal(own.lhmPort, 9000)
+    const resolved = logic.resolveSettings({ usedWarn: "high", usedCrit: 97, popupSeconds: 0.2, barVolume: "e:" }, own)
+    assert.equal(resolved.barVolume, "E")
+    assert.equal(resolved.usedWarn, 85)
+    assert.equal(resolved.usedCrit, 97)
+    assert.equal(resolved.popupSeconds, 1)
+    assert.equal(resolved.updateSeconds, 120)
+    assert.equal(logic.resolveSettings({ barVolume: "not a letter" }, {}).barVolume, "C")
+})
+
+test("resolveSettings keeps each critical level past its warning level", () => {
+    const resolved = logic.resolveSettings({ ssdWarnTemp: 75, ssdCritTemp: 65, usedWarn: 96, lifeWarn: 15,
+        lifeCrit: 30 }, {})
+    assert.equal(resolved.ssdCritTemp, 75)
+    assert.equal(resolved.usedCrit, 96)
+    assert.equal(resolved.lifeCrit, 15)
+})
+
+test("lhmAddress keeps the widget's own address until Prefs sets the switch or the port", () => {
+    const own = "http://192.168.1.5:8085/data.json"
+    const resolved = logic.resolveSettings({ lhmPort: 9001 }, {})
+    assert.equal(logic.lhmAddress({}, own, resolved), own)
+    assert.equal(logic.lhmAddress({ lhmPort: 9001 }, own, resolved), "http://localhost:9001/data.json")
+    assert.equal(logic.lhmAddress({ lhm: false }, own, logic.resolveSettings({ lhm: false }, {})), "")
+})
+
+test("volumeChoices lists each letter once, in order, and a chosen one that's missing", () => {
+    const disks = [{ volumes: [{ letter: "D", label: "Data" }, { letter: "C", label: "" }] }, { volumes: [{ letter: "D" }] }]
+    assert.deepEqual(logic.volumeChoices(disks, "C", "not found").map(choice => choice.label), ["C:", "D: Data"])
+    assert.deepEqual(logic.volumeChoices(disks, "Z", "not found")[0], { value: "Z", label: "Z: (not found)" })
+})

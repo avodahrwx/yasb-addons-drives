@@ -12,6 +12,8 @@
   own.
 - The volume rows work from the keyboard: Tab to one, with a ring to show it, and Enter or Space opens it in File
   Explorer.
+- Every setting is in the Prefs panel: the drive on the bar, the warning levels, LibreHardwareMonitor's port and the
+  refresh times.
 - The README has a picture of the popup.
 
 ## Version 1, 2026-12-03

@@ -10,6 +10,7 @@ The bar shows how full C: is, or the drive you choose. Its popup lists every phy
 
 - YASB 3.0 or later, on Windows 10 or 11.
 - Windows PowerShell, which comes with Windows.
+- Optional: [Prefs](https://github.com/avodahrwx/yasb-addons-prefs), to change the settings from a panel.
 - Optional: [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), for temperatures and wear.
 
 ## Install
@@ -40,11 +41,11 @@ The widget reads the drives every 60 seconds, and every 5 seconds while its popu
 
 ## Temperatures and wear
 
-Run LibreHardwareMonitor as administrator and turn on **Options > Remote Web Server > Run**. The widget reads its web server at `http://localhost:8085/data.json` and finds each drive on its own, so there are no sensor IDs to set. Without LibreHardwareMonitor you still get space and Windows' health status.
+Run LibreHardwareMonitor as administrator and turn on **Options > Remote Web Server > Run**. The widget reads its web server on port 8085 (Prefs can change the port) and finds each drive on its own, so there are no sensor IDs to set. Without LibreHardwareMonitor you still get space and Windows' health status.
 
 ## Warnings
 
-The icon and the disk's card turn to the warning or critical color at these levels:
+The icon and the disk's card turn to the warning or critical color at these levels, which you can change in Prefs:
 
 | Check | Warning | Critical |
 | --- | --- | --- |
@@ -60,20 +61,7 @@ Hours on and data written are shown but never warn, since age alone doesn't mean
 
 ## Change the options
 
-The volume on the bar, the refresh times, the LibreHardwareMonitor address and every level above are options in the `Settings` block at the top of `Drives.qml`. An update replaces that file, so keep your changes in a widget of your own that wraps it. Save this as `widgets\MyDrives\MyDrives.qml` in your config folder and list `MyDrives` in `config.yaml` in place of `avodahrwx.drives`:
-
-```qml
-import "../avodahrwx.drives" as Addon
-
-Addon.Drives {
-    settings {
-        barVolume: "D"
-        usedWarn: 85
-    }
-}
-```
-
-Set `lhmUrl: ""` to stop the widget from asking LibreHardwareMonitor.
+With [Prefs](https://github.com/avodahrwx/yasb-addons-prefs) on your bar, its panel has a Drives section: the drive the bar shows, the levels in the table above, whether to read LibreHardwareMonitor and on which port, and how often the readings refresh. Prefs keeps your choices in its own data folder, so updates never touch them, and Drives uses them on a bar without Prefs too.
 
 ## How it works
 

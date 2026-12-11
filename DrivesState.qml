@@ -13,6 +13,12 @@ QtObject {
     property string lhmUrl: "http://localhost:8085/data.json"
     property int updateInterval: 60000
     property int popupInterval: 5000
+    // A new address from Prefs is asked at once, from a clean slate
+    onLhmUrlChanged: {
+        lhmFailures = 0
+        if (visibleWidgets > 0)
+            fetchLhm()
+    }
     // How many Drives widgets are visible, and how many of their popups are open, across every bar: the readings
     // refresh only while one is visible, and faster while a popup is open
     property int visibleWidgets: 0

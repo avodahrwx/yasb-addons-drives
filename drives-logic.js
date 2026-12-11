@@ -13,6 +13,100 @@ var DEFAULT_THRESHOLDS = {
     usedWarn: 90, usedCrit: 95,
 }
 
+// The settings Prefs offers, with their defaults. Times are in seconds, and LibreHardwareMonitor is a switch and a
+// port, as Prefs has no text entries
+var SETTING_DEFAULTS = {
+    barVolume: "C", updateSeconds: 60, popupSeconds: 5, lhm: true, lhmPort: 8085,
+    nvmeWarnTemp: 70, nvmeCritTemp: 80, ssdWarnTemp: 60, ssdCritTemp: 70, hddWarnTemp: 50, hddCritTemp: 55,
+    lifeWarn: 20, lifeCrit: 10, spareMargin: 10, usedWarn: 90, usedCrit: 95,
+}
+
+// Numbers kept within these limits
+var SETTING_RANGES = {
+    updateSeconds: [10, 3600], popupSeconds: [1, 60], lhmPort: [1, 65535],
+    nvmeWarnTemp: [30, 100], nvmeCritTemp: [30, 100], ssdWarnTemp: [30, 100], ssdCritTemp: [30, 100],
+    hddWarnTemp: [30, 100], hddCritTemp: [30, 100], lifeWarn: [0, 100], lifeCrit: [0, 100], spareMargin: [0, 100],
+    usedWarn: [1, 100], usedCrit: [1, 100],
+}
+
+// One setting: the value in from when it's valid, otherwise the one in fallback
+function pickSetting(key, from, fallback) {
+    var value = from[key]
+    if (SETTING_RANGES[key] !== undefined) {
+        if (typeof value !== "number" || !isFinite(value))
+            return fallback[key]
+        return Math.min(SETTING_RANGES[key][1], Math.max(SETTING_RANGES[key][0], Math.round(value)))
+    }
+    if (typeof SETTING_DEFAULTS[key] === "boolean")
+        return typeof value === "boolean" ? value : fallback[key]
+    return typeof value === "string" && /^[A-Za-z]:?$/.test(value.trim()) ? value.trim().charAt(0).toUpperCase()
+        : fallback[key]
+}
+
+function isPlainObject(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value)
+}
+
+// The widget's own settings (Drives.qml's Settings block) in Prefs' terms: seconds, and LibreHardwareMonitor's address
+// as a switch and a port
+function ownSettings(settings) {
+    var own = {}
+    for (var key in SETTING_DEFAULTS)
+        own[key] = settings[key]
+    own.updateSeconds = settings.updateInterval / 1000
+    own.popupSeconds = settings.popupInterval / 1000
+    var url = typeof settings.lhmUrl === "string" ? settings.lhmUrl : ""
+    own.lhm = url !== ""
+    var port = /^https?:\/\/[^\/:]+:(\d+)/.exec(url)
+    own.lhmPort = port ? Number(port[1]) : SETTING_DEFAULTS.lhmPort
+    return own
+}
+
+// The settings that apply. Each comes from Prefs' section (user) when it's valid, otherwise from the widget's own
+// settings (base), which are checked against the defaults first. A level's critical value is never below its
+// warning value, nor life's critical above its warning, as life counts down
+function resolveSettings(user, base) {
+    var section = isPlainObject(user) ? user : {}
+    var own = isPlainObject(base) ? base : {}
+    var safe = {}
+    var result = {}
+    for (var key in SETTING_DEFAULTS) {
+        safe[key] = pickSetting(key, own, SETTING_DEFAULTS)
+        result[key] = pickSetting(key, section, safe)
+    }
+    ;["nvme", "ssd", "hdd"].forEach(function (kind) {
+        result[kind + "CritTemp"] = Math.max(result[kind + "CritTemp"], result[kind + "WarnTemp"])
+    })
+    result.usedCrit = Math.max(result.usedCrit, result.usedWarn)
+    result.lifeCrit = Math.min(result.lifeCrit, result.lifeWarn)
+    return result
+}
+
+// LibreHardwareMonitor's address: the widget's own when Prefs sets neither the switch nor the port, so a custom host
+// in Drives.qml keeps working, otherwise localhost on the chosen port. "" when it's off
+function lhmAddress(user, ownUrl, resolved) {
+    var section = isPlainObject(user) ? user : {}
+    if (section.lhm === undefined && section.lhmPort === undefined)
+        return typeof ownUrl === "string" ? ownUrl : ""
+    return resolved.lhm ? "http://localhost:" + resolved.lhmPort + "/data.json" : ""
+}
+
+// The bar's volume choices for Prefs: each volume found, by letter, and the chosen one even while it's missing
+function volumeChoices(disks, chosen, missingLabel) {
+    var choices = []
+    ;(Array.isArray(disks) ? disks : []).forEach(function (disk) {
+        ;(disk.volumes || []).forEach(function (volume) {
+            var letter = String(volume.letter).toUpperCase()
+            if (letter !== "" && !choices.some(function (choice) { return choice.value === letter }))
+                choices.push({ value: letter, label: volume.label ? letter + ": " + volume.label : letter + ":" })
+        })
+    })
+    choices.sort(function (a, b) { return a.value < b.value ? -1 : a.value > b.value ? 1 : 0 })
+    if (chosen && !choices.some(function (choice) { return choice.value === chosen }))
+        choices.unshift({ value: chosen, label: chosen + ": (" + missingLabel + ")" })
+    return choices
+}
+
 // LibreHardwareMonitor's sensor names, and what each reading is called here
 var SENSORS = {
     "Composite Temperature": "temperature",
@@ -351,5 +445,5 @@ if (typeof module !== "undefined")
     module.exports = {
         DEFAULT_THRESHOLDS, parseLhm, parseWindows, join, evaluate, firstReason, findVolume, barLabel, formatBytes,
         formatHours, formatWritten, describeKind, volumeName, volumeText, stateLabel, readings, luminance, contrast,
-        readable,
+        readable, SETTING_DEFAULTS, ownSettings, resolveSettings, lhmAddress, volumeChoices,
     }

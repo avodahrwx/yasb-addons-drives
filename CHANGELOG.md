@@ -1,6 +1,6 @@
 # Changes
 
-## Version 2, 2026-12-10
+## Version 2, 2026-12-11
 
 - The disk cards keep their colors after YASB reloads the widget. They could turn white after an update or a change
   to the widget's files.
@@ -14,7 +14,7 @@
 - A volume opens in the file manager you've made Windows' default for folders, such as Directory Opus or Files, and
   otherwise in File Explorer.
 - Every setting is in the Prefs panel: the drive on the bar, the warning levels, LibreHardwareMonitor's port and the
-  refresh times.
+  refresh times. Use Prefs 3 or later: with Prefs 2 the panel is slow to open.
 - The README has a picture of the popup.
 
 ## Version 1, 2026-12-03

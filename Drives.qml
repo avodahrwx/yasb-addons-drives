@@ -12,7 +12,8 @@ import "drives-logic.js" as Logic
 // Drives: how full a volume is, on the bar, and in the popup every physical disk with its health,
 // readings and volumes. Windows gives the disks, volumes and health status, with no admin rights needed.
 // LibreHardwareMonitor's web server, while it runs, adds temperature, life, spare area, hours on and data written.
-// The icon turns peach or red when a disk or volume needs a look. Right-click opens the volume in Explorer.
+// The icon turns peach or red when a disk or volume needs a look. Right-click opens the volume in
+// the file manager Windows opens folders with.
 Item {
     id: root
 
@@ -223,9 +224,10 @@ Item {
     }
     onVisibleChanged: syncCounts(false)
 
+    // Opens the volume the way Windows opens any folder: in File Explorer, or in the file manager the user has made
+    // Windows' default for folders, such as Directory Opus or Files
     function openVolume(letter: string) {
-        explorer.command = ["explorer.exe", letter + ":\\"]
-        explorer.start()
+        Qt.openUrlExternally("file:///" + letter + ":/")
     }
 
     // Next to the widget on the bar's side away from the screen edge, kept on the screen
@@ -278,10 +280,6 @@ Item {
     Component.onDestruction: {
         popup.hide()
         syncCounts(true)
-    }
-
-    Process {
-        id: explorer
     }
 
     // Hides the popup with the bar, and keeps it next to the widget when the bar moves or the popup grows

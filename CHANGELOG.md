@@ -10,8 +10,9 @@
   icon and tint still show the warning.
 - With Drives on more than one bar, every bar shares one reading of your drives, instead of each bar running its
   own.
-- The volume rows work from the keyboard: Tab to one, with a ring to show it, and Enter or Space opens it in File
-  Explorer.
+- The volume rows work from the keyboard: Tab to one, with a ring to show it, and Enter or Space opens it.
+- A volume opens in the file manager you've made Windows' default for folders, such as Directory Opus or Files, and
+  otherwise in File Explorer.
 - Every setting is in the Prefs panel: the drive on the bar, the warning levels, LibreHardwareMonitor's port and the
   refresh times.
 - The README has a picture of the popup.

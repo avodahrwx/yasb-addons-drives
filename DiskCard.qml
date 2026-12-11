@@ -6,7 +6,8 @@ import Yasb.Themes
 import "drives-logic.js" as Logic
 
 // One physical disk in the Drives popup: its model and type, its health with the reasons when it isn't healthy, the
-// readings LibreHardwareMonitor gives, and a row for each of its volumes. Click a volume to open it in Explorer.
+// readings LibreHardwareMonitor gives, and a row for each of its volumes. Click a volume to open it in
+// the file manager Windows opens folders with.
 Rectangle {
     id: card
 

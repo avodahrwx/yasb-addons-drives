@@ -34,8 +34,11 @@ bars:
 
 ## Use
 
-- **Left click** opens the popup. Click a volume there to open it in Explorer.
-- **Right click** opens the bar's volume in Explorer.
+- **Left click** opens the popup. Click a volume there to open it.
+- **Right click** opens the bar's volume.
+
+A volume opens in File Explorer, or in the file manager you've made Windows' default for folders, such as Directory
+Opus or Files.
 
 The widget reads the drives every 60 seconds, and every 5 seconds while its popup is open. Removable drives such as USB sticks and SD cards aren't listed.
 

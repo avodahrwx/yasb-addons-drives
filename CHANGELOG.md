@@ -10,6 +10,8 @@
   icon and tint still show the warning.
 - With Drives on more than one bar, every bar shares one reading of your drives, instead of each bar running its
   own.
+- The volume rows work from the keyboard: Tab to one, with a ring to show it, and Enter or Space opens it in File
+  Explorer.
 - The README has a picture of the popup.
 
 ## Version 1, 2026-12-03

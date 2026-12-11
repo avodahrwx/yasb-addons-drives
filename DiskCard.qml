@@ -156,11 +156,19 @@ Rectangle {
                 Accessible.role: Accessible.Button
                 Accessible.name: Logic.volumeName(modelData) + ", " + Logic.volumeText(modelData)
                 Accessible.onPressAction: card.openVolume(modelData.letter)
+                // From the keyboard too: Tab to it, Enter or Space opens it
+                activeFocusOnTab: true
+                Keys.onReturnPressed: card.openVolume(modelData.letter)
+                Keys.onSpacePressed: card.openVolume(modelData.letter)
 
                 Rectangle {
                     anchors.fill: parent
                     radius: card.settings.itemRadius
-                    color: volumeArea.containsMouse ? card.settings.popupHoverColor : "transparent"
+                    color: volumeArea.containsMouse || volumeRow.activeFocus ? card.settings.popupHoverColor
+                        : "transparent"
+                    // A ring while the keyboard is on it, as the hover color alone is faint
+                    border.width: volumeRow.activeFocus ? 2 : 0
+                    border.color: card.settings.popupTextColor
                 }
 
                 ColumnLayout {

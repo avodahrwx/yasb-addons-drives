@@ -1,6 +1,8 @@
 # Drives
 
-A YASB 3 widget for your drives. The bar shows how full C: is, or the drive you choose. Its popup lists every physical disk with its health, and every volume on it with a usage bar. With LibreHardwareMonitor running, each disk also shows its temperature, life left, spare area, hours on and data written. The icon turns to a warning when a disk is too hot, wearing out or reported unhealthy by Windows, or when a volume is nearly full.
+Drives is a widget for the [YASB](https://github.com/amnweb/yasb) 3 status bar on Windows. It shows how full your drives are and how healthy each disk is.
+
+The bar shows how full C: is, or the drive you choose. Its popup lists every physical disk with its health, and every volume on it with a usage bar. With LibreHardwareMonitor running, each disk also shows its temperature, life left, spare area, hours on and data written. The icon turns to a warning when a disk is too hot, wearing out or reported unhealthy by Windows, or when a volume is nearly full.
 
 ![The Drives popup open below its spot on the bar, with readings from LibreHardwareMonitor: three disks marked Healthy, an NVMe SSD, a SATA SSD and a hard drive, each with its temperature, life left or time powered on, and a usage bar for its volume](.github/media/drives.png)
 
@@ -82,12 +84,15 @@ Set `lhmUrl: ""` to stop the widget from asking LibreHardwareMonitor.
 - [YASB](https://github.com/amnweb/yasb): the status bar for Windows that these addons run on.
 - [yasb-addons](https://github.com/amnweb/yasb-addons): the official collection of YASB addons.
 
-### My Custom Themes & Addons
+### My other YASB projects
 
 - [Catelier](https://github.com/avodahrwx/catelier): a Catppuccin bar for YASB 3, with its Purrlescence theme, Taboret layout and widgets for komorebi and GlazeWM. It comes with Prefs, Displays, Drives and Tasks.
 - [Prefs](https://github.com/avodahrwx/yasb-addons-prefs): one settings panel for your theme, layout and widgets, kept in a file that updates never touch.
 - [Displays](https://github.com/avodahrwx/yasb-addons-displays): switch between Extended, Mirrored and one monitor alone, and set each monitor's brightness and contrast.
 - [Tasks](https://github.com/avodahrwx/yasb-addons-tasks): your TickTick or Todoist tasks on the bar.
+- [yasb-uxlint](https://github.com/avodahrwx/yasb-uxlint): renders an addon in other themes, in light and dark mode, on every bar edge and at every display scale, and flags what its users would run into, such as faint text or a popup off the screen.
+
+My other projects are on [my GitHub profile](https://github.com/avodahrwx).
 
 ## License
 
